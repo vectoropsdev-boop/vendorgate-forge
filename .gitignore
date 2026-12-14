@@ -1,0 +1,10 @@
+node_modules/
+.forge/
+.env
+.env.*
+*.log
+*.mp4
+*.wav
+*.mp3
+preview_*.png
+assets/video_previews/

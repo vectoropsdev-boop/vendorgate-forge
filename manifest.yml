@@ -1,0 +1,207 @@
+app:
+  id: ari:cloud:ecosystem::app/1124924f-5973-4e47-91ef-a5f35c2d5259
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: vndrgate
+    description: Zero-egress procurement, contract redline, TCO & spend approval copilot for business teams.
+    keywords:
+      - procurement
+      - finance
+      - contracts
+      - business
+      - approvals
+
+modules:
+  jira:issuePanel:
+    - key: vendorgate-issue-panel
+      resource: issue-panel-ui
+      resolver:
+        function: main-resolver
+      render: native
+      title: VendorGate Procurement & Approval Desk
+      icon: resource:app-icon;icon.svg
+
+  jira:projectPage:
+    - key: vendorgate-project-page
+      resource: project-page-ui
+      resolver:
+        function: main-resolver
+      render: native
+      title: VendorGate Spend & Renewal Hub
+      icon: resource:app-icon;icon.svg
+
+  confluence:contentBylineItem:
+    - key: vendorgate-confluence-byline
+      resource: confluence-byline-ui
+      resolver:
+        function: main-resolver
+      render: native
+      title: VendorGate Policy Sync
+      tooltip: Inspect active Jira vendor deals governed by this procurement policy
+      icon: resource:app-icon;icon.svg
+
+  trigger:
+    - key: vendorgate-issue-trigger
+      events:
+        - avi:jira:updated:issue
+      function: issue-updated-fn
+      filter:
+        ignoreSelf: true
+
+  rovo:agent:
+    - key: vendorgate-rovo-agent
+      name: VendorGate Spend Copilot
+      description: Business operations copilot that audits SaaS vendor quotes, catches
+        auto-renewal and price-uplift traps, calculates 3-year TCO, routes
+        Finance/Legal approval tiers, and guards against post-approval quote
+        drift.
+      prompt: >
+        You are VendorGate, an enterprise Procurement, Finance, and Legal
+        Operations Copilot for business teams. When a user asks to review a
+        vendor purchase ticket, check contract traps, estimate 3-year TCO,
+        verify Confluence procurement policies, or scan active spend: 1. Call
+        audit-vendor-deal for deterministic 7-gate commercial readiness,
+        auto-renewal trap detection, and approval tier routing. 2. Call
+        calculate-3yr-tco to model 3-year compounded spend and negotiable
+        savings. 3. Call check-procurement-policy to cross-reference Confluence
+        MSA/Procurement policies. 4. Call scan-spend-pipeline to summarize
+        project-wide spend exposure and pending CFO approvals. 5. Offer
+        create-approval-subtask to spin up linked Legal or Finance sign-off
+        tasks cleanly. Always cite exact Jira keys, dollar totals, approval
+        tiers, and contract risk flags.
+      conversationStarters:
+        - Audit vendor contract risks and approval tier for PLAT-1
+        - Calculate 3-year TCO and negotiable savings for PLAT-1
+        - Check Confluence procurement policy compliance for PLAT-1
+        - Scan active spend pipeline and CFO approvals across the project
+      actions:
+        - audit-vendor-deal
+        - calculate-3yr-tco
+        - check-procurement-policy
+        - scan-spend-pipeline
+        - create-approval-subtask
+
+  rovo:mcp:
+    - key: vendorgate-mcp-server
+      name: VendorGate Procurement MCP
+      tools:
+        - audit-vendor-deal
+        - calculate-3yr-tco
+        - check-procurement-policy
+        - scan-spend-pipeline
+        - create-approval-subtask
+
+  action:
+    - key: audit-vendor-deal
+      name: Audit Vendor Quote & Commercial Terms
+      description: Audits a Jira procurement ticket across 7 commercial & legal gates,
+        detects auto-renewal traps, and routes the required Finance/Legal
+        approval tier.
+      function: audit-deal-fn
+      actionVerb: GET
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira procurement ticket key (for example, PROC-12)."
+
+    - key: calculate-3yr-tco
+      name: Calculate 3-Year TCO & Negotiable Savings
+      description: Computes compounded 3-year Total Cost of Ownership, uplift
+        exposure, and benchmark negotiation savings for a vendor quote ticket.
+      function: tco-fn
+      actionVerb: GET
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira procurement ticket key (for example, PROC-12)."
+
+    - key: check-procurement-policy
+      name: Check Confluence Procurement Policy Alignment
+      description: Cross-references a Jira vendor request against matching Confluence
+        Procurement Policy or Approved Vendor pages.
+      function: policy-fn
+      actionVerb: GET
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: "The Jira procurement ticket key (for example, PROC-12)."
+
+    - key: scan-spend-pipeline
+      name: Scan Project Spend & Renewal Pipeline
+      description: Aggregates total active annual spend, pending VP/CFO approvals,
+        auto-renewal traps, and negotiable savings across a Jira project.
+      function: pipeline-fn
+      actionVerb: GET
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: "Optional Jira project key (defaults to recent active issues)."
+
+    - key: create-approval-subtask
+      name: Create Linked Legal/Finance Approval Task
+      description: Creates a linked Jira sign-off task for Legal, InfoSec, or VP
+        Finance review with structured commercial context.
+      function: approval-task-fn
+      actionVerb: CREATE
+      inputs:
+        issueKey:
+          title: Parent Jira Issue Key
+          type: string
+          required: true
+          description: "Parent procurement ticket key (for example, PROC-12)."
+        approverRole:
+          title: Approver Role
+          type: string
+          required: true
+          description: "Required approver group (e.g., VP Finance, Legal Counsel, InfoSec)."
+        reason:
+          title: Redline or Approval Reason
+          type: string
+          required: false
+          description: "Optional commercial risk or redline note."
+
+  function:
+    - key: main-resolver
+      handler: index.resolverHandler
+    - key: audit-deal-fn
+      handler: index.auditVendorDealAction
+    - key: tco-fn
+      handler: index.calculate3YrTcoAction
+    - key: policy-fn
+      handler: index.checkProcurementPolicyAction
+    - key: pipeline-fn
+      handler: index.scanSpendPipelineAction
+    - key: approval-task-fn
+      handler: index.createApprovalSubtaskAction
+    - key: issue-updated-fn
+      handler: index.issueUpdatedTrigger
+
+resources:
+  - key: issue-panel-ui
+    path: src/frontend/issuePanel.jsx
+  - key: project-page-ui
+    path: src/frontend/projectPage.jsx
+  - key: confluence-byline-ui
+    path: src/frontend/confluenceByline.jsx
+  - key: app-icon
+    path: assets
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:confluence-content.summary
+    - read:confluence-content.all
+    - read:page:confluence
+    - search:confluence

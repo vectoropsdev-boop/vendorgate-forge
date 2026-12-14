@@ -1,0 +1,17 @@
+{
+  "name": "vendorgate-forge",
+  "version": "1.0.0",
+  "description": "VendorGate — Zero-Egress Enterprise Procurement, Contract SLA & Spend Approval Copilot for Atlassian Forge (Codegeist 2026: Apps for Business Teams)",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^6.1.0",
+    "@forge/bridge": "^5.4.0",
+    "@forge/kvs": "^1.1.0",
+    "@forge/react": "^11.4.0",
+    "@forge/resolver": "^1.7.0",
+    "react": "^18.2.0"
+  }
+}
